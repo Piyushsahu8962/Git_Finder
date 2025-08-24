@@ -1,142 +1,122 @@
-//https://api.github.com/users/user_name/repos
-//
+const userImgEl = document.querySelector(".user_img");
+const userNameEl = document.querySelector(".user_name h1");
+const followersEl = document.querySelector(".followers_ span");
+const followingEl = document.querySelector(".follow_ span");
+const repoDetailsEl = document.querySelector(".repo_details");
+const btnSubmit = document.querySelector(".btn_submit");
+const inputEl = document.querySelector(".input_user");
 
-const user_img = document.querySelector(".user_img");
-const userName = document.querySelector(".user_name h1");
-const followers_ = document.querySelector(".followers_ span");
-const follow_ = document.querySelector(".follow_ span");
-const repo_details = document.querySelector(".repo_details");
-const btn_submit = document.querySelector(".btn_submit");
+let currentUser = '';
+let controller = null; // to cancel in-flight requests when user searches again
 
-
-let user_name = '';
-
-//when user writer user name in text box
-function inputFunction() {
-    let input_user = document.querySelector(".input_user").value.trim();
-    //trim method will replace before and after white space of given calue
-
-    if (input_user.length <= 0) {
-        alert("Please enter github user name");
-        document.querySelector(".input_user").value = "";
-        document.querySelector(".input_user").focus();
-        return false;
-    } else {
-        user_name = input_user.split("").join("");
-        //if everything is ok run fetch user funciton
-        fetchUser(); // this funciton is not made yet
-
-        //clear the input box and focused it for next
-        document.querySelector(".input_user").value = "";
-        document.querySelector(".input_user").focus();
-    }
-};
-
-btn_submit.addEventListener("click", function () {
-    inputFunction()
-});
-
-// if user press enter it should be submit 
-document.querySelector(".input_user").addEventListener("keyup", function (e) {
-    if (e.keyCode === 13) {
-        //alert("you have pressed enter key");
-        inputFunction()
-    }
-})
-
-//fetching user from github api
-function fetchUser() {
-    fetch(`https://api.github.com/users/${user_name}`)
-        .then(response => response.json())
-        .then(function (data) {
-            //I not testing live because unregistered user can hit data only 60 time per hour
-            console.log(data);
-            if (data.message === "Not Found") {
-                alert("user not found");
-                return false;
-            } else {
-                user_img.innerHTML = `<img src="${data.avatar_url}">`;
-                userName.innerHTML = data.login;
-                followers_.innerHTML = data.followers;
-                follow_.innerHTML = data.following;
-
-            }
-        })
-
-    //fetching repo
-    fetch(`https://api.github.com/users/${user_name}/repos`)
-        .then(response => response.json())
-        .then(function (repo_data) {
-            console.log(repo_data);
-            //if user type random name which is user but not have repository
-            if (repo_data.length <= 0) {
-                repo_details.innerHTML = `
-                
-                <div class="item_">
-                    <div class="repo_name">No Repo Found</div>                
-                </div>
-                
-                `
-            } else {
-                //when you type random user name if user and repo both not found
-                if (repo_data.message === "Not Found") {
-                    repo_details.innerHTML = `
-                    <div class="item_">
-                        <div class="repo_name">devAmit</div>
-                        <div class="repo_details_">
-                            <div class="info_ star">
-                                <i class="fa fa-star-o"></i>10
-                            </div>
-                            <div class="info_ fork">
-                                <p><i class="fa fa-code-fork"></i>30</p>
-                            </div>
-                            <div class="info_ size">
-                                <p><i class="fa fa-file"></i>3000kb</p>
-                            </div>
-                        </div>
-                    </div>                
-                    `
-                    user_img.innerHTML = `<img src="images/github_logo.png">`;
-                    userName.innerHTML = `devAmit`;
-                    followers_.innerHTML = "500";
-                    follow_.innerHTML = "50";
-                } else {
-                    let repo_Data = repo_data.map(item => {
-                        console.log(item);
-                        return (
-                            `
-                            <div class="item_">
-                                <div class="repo_name">${item.name}</div>
-                                <div class="repo_details_">
-                                    <div class="info_ star">
-                                        <i class="fa fa-star-o"></i>
-                                        ${item.watchers}
-                                    </div>
-                                    <div class="info_ fork">
-                                        <p><i class="fa fa-code-fork"></i>
-                                        ${item.forks}
-                                        </p>
-                                    </div>
-                                    <div class="info_ size">
-                                        <p><i class="fa fa-file"></i>
-                                        ${item.size}kb
-                                        </p>
-                                    </div>
-                                </div>
-                            </div> 
-                            `
-                        );
-                    })
-                    //I am taking maximum 6 repos
-                    // you can tak according to your requirement
-                    repo_details.innerHTML = repo_Data.slice(0, 6).join("");
-
-                }
-            }
-
-        });
+function setProfileSkeleton() {
+  userImgEl.innerHTML = "";
+  userNameEl.textContent = "";
+  followersEl.textContent = "—";
+  followingEl.textContent = "—";
+  repoDetailsEl.innerHTML = "";
 }
 
-//thank for watching
-//please subscribe my channel for this type of turorials
-// keep watching
+function renderNoRepos() {
+  repoDetailsEl.innerHTML = `
+    <div class="item_">
+      <div class="repo_name">No Repo Found</div>
+    </div>`;
+}
+
+function renderRepos(repos) {
+  if (!Array.isArray(repos) || repos.length === 0) {
+    renderNoRepos();
+    return;
+  }
+
+  const topSix = [...repos]
+    .sort((a, b) => b.stargazers_count - a.stargazers_count)
+    .slice(0, 6);
+
+  repoDetailsEl.innerHTML = topSix.map(item => `
+    <div class="item_">
+      <div class="repo_name">
+        <a href="${item.html_url}" target="_blank" rel="noopener noreferrer">
+          ${item.name}
+        </a>
+      </div>
+      <div class="repo_details_">
+        <div class="info_ star" title="Stars">
+          <i class="fa-solid fa-star"></i>
+          ${item.stargazers_count}
+        </div>
+        <div class="info_ fork" title="Forks">
+          <p><i class="fa-solid fa-code-branch"></i> ${item.forks_count}</p>
+        </div>
+        <div class="info_ size" title="Approx repo size (KB)">
+          <p><i class="fa-regular fa-file"></i> ${item.size} KB</p>
+        </div>
+      </div>
+    </div>
+  `).join("");
+}
+
+async function fetchUserAndRepos(username) {
+  // cancel previous in-flight fetches if any
+  if (controller) controller.abort();
+  controller = new AbortController();
+  const { signal } = controller;
+
+  setProfileSkeleton();
+
+  const userURL = `https://api.github.com/users/${encodeURIComponent(username)}`;
+  const reposURL = `https://api.github.com/users/${encodeURIComponent(username)}/repos?per_page=100&sort=updated`;
+
+  try {
+    const [userRes, reposRes] = await Promise.all([
+      fetch(userURL, { signal }),
+      fetch(reposURL, { signal })
+    ]);
+
+    if (!userRes.ok) {
+      if (userRes.status === 404) {
+        alert("User not found");
+        renderNoRepos();
+        return;
+      }
+      throw new Error(`Profile error: ${userRes.status} ${userRes.statusText}`);
+    }
+
+    const user = await userRes.json();
+    const repos = reposRes.ok ? await reposRes.json() : [];
+    console.log(repos);
+
+    userImgEl.innerHTML = `<img src="${user.avatar_url}" alt="${user.login}'s avatar">`;
+    userNameEl.textContent = user.login ?? username;
+    followersEl.textContent = Number(user.followers).toLocaleString();
+    followingEl.textContent = Number(user.following).toLocaleString();
+
+    renderRepos(repos);
+
+  } catch (err) {
+    if (err.name === "AbortError") return; // user typed again; safe to ignore
+    console.error(err);
+    alert("Something went wrong fetching data. Please try again.");
+  }
+}
+
+function handleSubmit() {
+  const raw = inputEl.value.trim();
+  if (!raw) {
+    alert("Please enter GitHub username");
+    inputEl.value = "";
+    inputEl.focus();
+    return;
+  }
+  const cleaned = raw.replace(/\s+/g, ""); // usernames don’t have spaces
+  currentUser = cleaned;
+  fetchUserAndRepos(currentUser);
+  inputEl.value = "";
+  inputEl.focus();
+}
+
+btnSubmit.addEventListener("click", handleSubmit);
+inputEl.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") handleSubmit();
+});

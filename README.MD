@@ -30,8 +30,7 @@ js/
 - `index.html`: Main HTML file for the app.
 - `css/style.css`: Stylesheet for layout and design.
 - `images/github_logo.png`: Default avatar/logo image.
-- `js/app_new.js`: Main JavaScript file for fetching and rendering user data.
-- `js/app.js`: (Legacy) Older version of the JavaScript logic.
+- `js/app.js`: Main JavaScript file for fetching and rendering user data.
 
 ## Getting Started
 
